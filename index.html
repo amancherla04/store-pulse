@@ -40,6 +40,11 @@ h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 8px;font-weight:80
 .v b{display:block;font-size:clamp(22px,2.6vw,30px);font-weight:800;white-space:nowrap}
 .v span{font-size:13px;color:var(--soft)}
 .v em{font-style:normal;font-size:13px;font-weight:600;display:block}
+.vh{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-bottom:12px}.vh h2{margin:0}
+.seg{display:inline-flex;border:2px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{font:600 14px/1 inherit;font-family:inherit;min-height:36px;padding:0 14px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--em);color:#04140d}
+.seg button:focus-visible{outline:3px solid var(--emk);outline-offset:-3px}
 .why{display:block;font-size:14px;color:var(--soft);margin-top:2px}.why b{color:var(--ink)}
 .up{color:var(--emk)}.down{color:var(--pinkink)}
 .row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 88px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--line) 25%,transparent)}
@@ -82,7 +87,7 @@ footer{font-size:13px;color:var(--soft)}
       <div class="fig" id="chartbox"><svg id="chart" role="img" aria-label="Weekly revenue chart"></svg></div>
     </section>
     <section class="panel">
-      <h2>Vitals, last 30 days</h2>
+      <div class="vh"><h2 id="vtitle">Vitals, last 30 days</h2><div class="seg" role="group" aria-label="Compare period"><button type="button" data-m="30" aria-pressed="true">30 days</button><button type="button" data-m="7" aria-pressed="false">This week</button></div></div>
       <div class="vitals" id="vitals"></div>
     </section>
   </div>
@@ -154,6 +159,8 @@ function analyze(orders) {
   const sum = a => a.reduce((s, o) => s + o.total, 0);
   const vit = (a) => { const rev = sum(a), n = a.length; return { rev, n, aov: n ? rev / n : 0 }; };
   const c = vit(cur), p = vit(prev);
+  const d7 = new Date(+end - 7 * DAY), d14 = new Date(+end - 14 * DAY);
+  const c7 = vit(orders.filter(o => inRange(o, d7, end))), p7 = vit(orders.filter(o => inRange(o, d14, d7)));
   const byCust = new Map(); for (const o of orders) if (o.email) byCust.set(o.email, (byCust.get(o.email) || 0) + 1);
   const custs = byCust.size, repeat = [...byCust.values()].filter(v => v > 1).length;
   // weekly revenue (Mon-start weeks)
@@ -169,10 +176,11 @@ function analyze(orders) {
   const cooling = products.filter(x => x.prev >= 5).map(x => ({ ...x, ch: (x.cur - x.prev) / x.prev })).filter(x => x.ch <= -0.2).sort((a, b) => a.ch - b.ch);
   const rising = products.filter(x => x.prev >= 5).map(x => ({ ...x, ch: (x.cur - x.prev) / x.prev })).filter(x => x.ch >= 0.2).sort((a, b) => b.ch - a.ch);
   const dow = Array(7).fill(0); for (const o of cur) dow[o.date.getDay()] += o.total;
-  return { start, end, c, p, custs, repeat, weeks, products, totalRev, cooling, rising, dow };
+  return { start, end, c, p, c7, p7, custs, repeat, weeks, products, totalRev, cooling, rising, dow };
 }
 
-function change(a, b) { if (!b) return ''; const ch = (a - b) / b; const cls = ch >= 0 ? 'up' : 'down'; return `<em class="${cls}">${ch >= 0 ? '▲' : '▼'} ${pct(Math.abs(ch))} vs prior 30 days</em>`; }
+function change(a, b, lbl = 'vs prior 30 days') { if (!b) return `<em>no sales in the period before</em>`; const ch = (a - b) / b; const cls = ch >= 0 ? 'up' : 'down'; return `<em class="${cls}">${ch >= 0 ? '▲' : '▼'} ${pct(Math.abs(ch))} ${lbl}</em>`; }
+let vMode = '30';
 
 function render(A) {
   const top3 = A.products.slice(0, 3).reduce((s, x) => s + x.rev, 0) / (A.totalRev || 1);
@@ -182,12 +190,17 @@ function render(A) {
     : `${money(A.c.rev)} in revenue over the last 30 days`;
   const fmt = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   $('period').textContent = `${fmt(A.start)} to ${fmt(A.end)} · ${A.products.length} products · ${A.custs.toLocaleString()} customers`;
-  $('vitals').innerHTML = [
-    ['Revenue', money(A.c.rev), change(A.c.rev, A.p.rev)],
-    ['Orders', A.c.n.toLocaleString(), change(A.c.n, A.p.n)],
-    ['Average order', money(A.c.aov), change(A.c.aov, A.p.aov)],
-    ['Repeat customers', A.custs ? pct(A.repeat / A.custs) : 'n/a', `<em>${A.repeat.toLocaleString()} of ${A.custs.toLocaleString()} ordered twice or more</em>`]
-  ].map(([l, v, c]) => `<div class="v"><span>${l}</span><b>${v}</b>${c}</div>`).join('');
+  drawVitals = () => {
+    const wk = vMode === '7', c = wk ? A.c7 : A.c, p = wk ? A.p7 : A.p, lbl = wk ? 'vs the week before' : 'vs prior 30 days';
+    $('vtitle').textContent = wk ? 'This week (last 7 days)' : 'Vitals, last 30 days';
+    $('vitals').innerHTML = [
+      ['Revenue', money(c.rev), change(c.rev, p.rev, lbl)],
+      ['Orders', c.n.toLocaleString(), change(c.n, p.n, lbl)],
+      ['Average order', money(c.aov), change(c.aov, p.aov, lbl)],
+      ['Repeat customers', A.custs ? pct(A.repeat / A.custs) : 'n/a', `<em>${A.repeat.toLocaleString()} of ${A.custs.toLocaleString()} ordered twice or more (all time)</em>`]
+    ].map(([l, v, x]) => `<div class="v"><span>${l}</span><b>${v}</b>${x}</div>`).join('');
+  };
+  drawVitals();
   const max = Math.max(...A.products.slice(0, 6).map(x => x.rev), 1);
   $('best').innerHTML = A.products.slice(0, 6).map(x => `<div class="row"><span class="nm" title="${esc(x.name)}">${esc(x.name)}</span><span class="bar"><i style="width:${(x.rev / max * 100).toFixed(1)}%"></i></span><span class="num">${money(x.rev)}</span></div>`).join('') +
     `<p class="note">Top 3 products bring in ${pct(top3)} of all revenue.</p>`;
@@ -211,7 +224,12 @@ function render(A) {
   drawChart();
 }
 
-let drawChart = () => {};
+let drawChart = () => {}, drawVitals = () => {};
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  vMode = b.dataset.m;
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  drawVitals();
+}));
 function chart(weeks) {
   const s = $('chart'), W = s.clientWidth, H = s.clientHeight; if (!W || !H) return;
   const pad = { l: W < 520 ? 8 : 52, r: 8, t: 12, b: 26 };

@@ -4,7 +4,7 @@ A one-screen weekly check-up for small Shopify stores. Upload your orders export
 
 - **A headline:** is revenue up or down over the last 30 days?
 - **Weekly revenue chart** with the last 4 weeks' average marked
-- **Vitals:** revenue, orders, average order value, repeat-customer rate (vs the prior 30 days)
+- **Vitals:** revenue, orders, average order value, repeat-customer rate, with a toggle for the last 30 days or this week (each vs the period before)
 - **Best sellers** and how concentrated revenue is in your top 3 products
 - **Cooling off:** steady sellers whose units fell 20% or more
 - **3 things to focus on this week:** plain-English actions, each with the numbers behind it (Why) and a next step (Do this)
