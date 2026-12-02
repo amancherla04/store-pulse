@@ -90,7 +90,7 @@ footer{font-size:13px;color:var(--soft)}
   <div class="three">
     <section class="panel"><h2>Best sellers</h2><div id="best"></div></section>
     <section class="panel attn"><h2>Cooling off</h2><div id="cool"></div></section>
-    <section class="panel"><h2>What to do this week</h2><ol class="ins" id="ins"></ol></section>
+    <section class="panel"><h2>3 things to focus on this week</h2><ol class="ins" id="ins"></ol></section>
   </div>
 
   <div class="drop" id="drop">
@@ -206,7 +206,7 @@ function render(A) {
     : item(`Customers come back.`, `${A.repeat} of ${A.custs} customers (${pct(r)}) have ordered more than once.`, `keep them close with a short monthly email about new products.`)); }
   ins.push(item(`${days[best]} is your best day.`, `${days[best]}s brought in ${money(A.dow[best])} over the last 30 days, vs ${money(A.dow[worst])} on ${days[worst]}s, your quietest day.`, `schedule promotions, posts and new listings for ${days[best]}.`));
   if (top3 > 0.5) ins.push(item(`You rely on a few products.`, `your top 3 bring in ${pct(top3)} of all revenue.`, `keep them well stocked, since running out of one would hit sales hard.`));
-  $('ins').innerHTML = ins.slice(0, 4).map(x => `<li>${x}</li>`).join('');
+  $('ins').innerHTML = ins.slice(0, 3).map(x => `<li>${x}</li>`).join('');
   drawChart = () => chart(A.weeks);
   drawChart();
 }

@@ -7,7 +7,7 @@ A one-screen weekly check-up for small Shopify stores. Upload your orders export
 - **Vitals:** revenue, orders, average order value, repeat-customer rate (vs the prior 30 days)
 - **Best sellers** and how concentrated revenue is in your top 3 products
 - **Cooling off:** steady sellers whose units fell 20% or more
-- **What to do this week:** 3–4 plain-English actions
+- **3 things to focus on this week:** plain-English actions, each with the numbers behind it (Why) and a next step (Do this)
 
 **Live tool:** https://amancherla04.github.io/store-pulse/
 **Case study:** https://docs.google.com/document/d/1xqimc-zoX6uKDkuhDTC14taNRDTRqQe1Ee0IdJkJDhI/edit
