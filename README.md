@@ -9,8 +9,8 @@ A one-screen weekly check-up for small Shopify stores. Upload your orders export
 - **Cooling off:** steady sellers whose units fell 20% or more
 - **What to do this week:** 3–4 plain-English actions
 
-**Live tool:** https://claude.ai/artifact/WhcnZzLXuWicEWKPUHUvtB
-**Case study:** https://claude.ai/artifact/9kYhTHuHvLhopDfAqxisjG
+**Live tool:** https://amancherla04.github.io/store-pulse/
+**Case study:** https://docs.google.com/document/d/1xqimc-zoX6uKDkuhDTC14taNRDTRqQe1Ee0IdJkJDhI/edit
 
 ## Why
 
@@ -40,4 +40,4 @@ Open `index.html` in any browser.
 
 ---
 
-Independent side project by Gowri Amancherla. Not affiliated with Shopify.
+Independent side project by Gowri Amancherla. I scoped and designed it as the PM and built it with Claude (AI). Not affiliated with Shopify.
