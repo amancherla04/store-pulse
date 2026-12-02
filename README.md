@@ -40,4 +40,4 @@ Open `index.html` in any browser.
 
 ---
 
-Independent side project by Gowri Amancherla. I scoped and designed it as the PM and built it with Claude (AI). Not affiliated with Shopify.
+Independent side project by Gowri Amancherla. I scoped and designed it as the PM and built it with AI coding tools. Not affiliated with Shopify.
