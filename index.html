@@ -39,7 +39,8 @@ h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 8px;font-weight:80
 .v{background:var(--card);padding:12px 14px}
 .v b{display:block;font-size:clamp(22px,2.6vw,30px);font-weight:800;white-space:nowrap}
 .v span{font-size:13px;color:var(--soft)}
-.v em{font-style:normal;font-size:13px;font-weight:600;white-space:nowrap}
+.v em{font-style:normal;font-size:13px;font-weight:600;display:block}
+.why{display:block;font-size:14px;color:var(--soft);margin-top:2px}.why b{color:var(--ink)}
 .up{color:var(--emk)}.down{color:var(--pinkink)}
 .row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 88px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--line) 25%,transparent)}
 .row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -196,11 +197,15 @@ function render(A) {
   const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const best = A.dow.indexOf(Math.max(...A.dow)), worst = A.dow.indexOf(Math.min(...A.dow));
   const ins = [];
-  if (A.cooling[0]) ins.push(`Check <b>${esc(A.cooling[0].name)}</b>: units fell ${pct(Math.abs(A.cooling[0].ch))}. Look at stock, price and whether its listing or photos changed.`);
-  if (A.rising[0]) ins.push(`Lean into <b>${esc(A.rising[0].name)}</b>, up ${pct(A.rising[0].ch)}. Feature it on your homepage or in your next email.`);
-  if (A.custs) ins.push(A.repeat / A.custs < 0.25 ? `Only ${pct(A.repeat / A.custs)} of customers come back. Try a thank-you email with a small discount on a second order.` : `${pct(A.repeat / A.custs)} of customers come back, which is healthy. Keep them close with a short monthly email.`);
-  ins.push(`${days[best]} is your strongest day and ${days[worst]} your quietest. Schedule promotions and posts for ${days[best]}.`);
-  if (top3 > 0.5) ins.push(`Your top 3 products make ${pct(top3)} of revenue. If one runs out, sales take a big hit, so keep them well stocked.`);
+  const u = n => `${Math.round(n)} unit${Math.round(n) === 1 ? '' : 's'}`;
+  const item = (head, why, todo) => `${head}<span class="why"><b>Why:</b> ${why}</span><span class="why"><b>Do this:</b> ${todo}</span>`;
+  if (A.cooling[0]) { const x = A.cooling[0]; ins.push(item(`<b>${esc(x.name)}</b> is slipping.`, `you sold ${u(x.cur)} in the last 30 days, down from ${u(x.prev)} the 30 days before (${pct(x.ch)}).`, `check it's in stock, compare its price to similar items, and make sure its photos and listing haven't changed.`)); }
+  if (A.rising[0]) { const x = A.rising[0]; ins.push(item(`<b>${esc(x.name)}</b> is taking off.`, `${u(x.cur)} sold in the last 30 days, up from ${u(x.prev)} (+${pct(x.ch)}).`, `put it at the top of your homepage and in your next email or post, and order more stock before it runs out.`)); }
+  if (A.custs) { const r = A.repeat / A.custs; ins.push(r < 0.25
+    ? item(`Few customers come back.`, `only ${A.repeat} of ${A.custs} customers (${pct(r)}) have ordered more than once.`, `send a thank-you email after each first order with a small discount on the next one.`)
+    : item(`Customers come back.`, `${A.repeat} of ${A.custs} customers (${pct(r)}) have ordered more than once.`, `keep them close with a short monthly email about new products.`)); }
+  ins.push(item(`${days[best]} is your best day.`, `${days[best]}s brought in ${money(A.dow[best])} over the last 30 days, vs ${money(A.dow[worst])} on ${days[worst]}s, your quietest day.`, `schedule promotions, posts and new listings for ${days[best]}.`));
+  if (top3 > 0.5) ins.push(item(`You rely on a few products.`, `your top 3 bring in ${pct(top3)} of all revenue.`, `keep them well stocked, since running out of one would hit sales hard.`));
   $('ins').innerHTML = ins.slice(0, 4).map(x => `<li>${x}</li>`).join('');
   drawChart = () => chart(A.weeks);
   drawChart();
