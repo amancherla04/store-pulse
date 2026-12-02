@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store Pulse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, direct weekly check-up for a small shop owner; findings first, plain words.
+   IDEA: a pharmacy-style label for the store: what's healthy, what needs attention, what to do.
+   PICTURE: the weekly revenue chart, large, with the trend called out; product rows as bars.
+   COLOUR and TYPE: white, emerald #00a86b block, pale pink #ffd6e0 block for "needs attention", black. Schibsted Grotesk.
+   LAYOUT: label strip header, then two or three rectangles: chart + vitals, products, attention list. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0b0b,#eef6f1);--soft:light-dark(#5b5f5c,#9fb6aa);
+--em:#00a86b;--emk:light-dark(#007a4e,#3fd69b);--pink:light-dark(#ffd6e0,#3a1c25);--pinkink:light-dark(#7a1530,#ffb3c6);
+--line:light-dark(#0b0b0b,#2a4237);--card:light-dark(#f4faf7,#0a2117)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--em);color:#04140d;padding-block:18px}
+.hrow{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.brand{font-weight:800;font-size:20px;letter-spacing:-.01em}
+.brand small{font-weight:400;font-size:14px;margin-left:8px}
+.btn{font:600 16px/1 inherit;font-family:inherit;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid #04140d;background:#fff;color:#04140d;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn.ghost{background:transparent}
+.btn:focus-visible,input:focus-visible{outline:3px solid #04140d;outline-offset:2px}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 8px;font-weight:800;text-wrap:balance;letter-spacing:-.02em}
+.sub{color:var(--soft);margin:0 0 4px}
+.note{font-size:13px;color:var(--soft)}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;margin-top:22px}
+.panel{border:2px solid var(--line);border-radius:4px;padding:18px}
+.panel h2{font-size:18px;margin:0 0 12px;font-weight:800}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.vitals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.v{background:var(--card);padding:12px 14px}
+.v b{display:block;font-size:clamp(22px,2.6vw,30px);font-weight:800;white-space:nowrap}
+.v span{font-size:13px;color:var(--soft)}
+.v em{font-style:normal;font-size:13px;font-weight:600;white-space:nowrap}
+.up{color:var(--emk)}.down{color:var(--pinkink)}
+.row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 88px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--line) 25%,transparent)}
+.row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:10px;background:color-mix(in srgb,var(--em) 18%,transparent)}.bar i{display:block;height:100%;background:var(--em)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.attn{background:var(--pink);color:var(--pinkink);border-color:transparent}
+.attn .row{border-color:color-mix(in srgb,var(--pinkink) 25%,transparent)}
+.attn .bar{background:color-mix(in srgb,var(--pinkink) 15%,transparent)}.attn .bar i{background:var(--pinkink)}
+ol.ins{margin:0;padding-left:20px}ol.ins li{margin:0 0 10px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:20px}
+.drop{border:2px dashed var(--line);padding:16px;text-align:center;margin-top:20px}
+.drop.on{background:var(--card)}
+.err{color:var(--pinkink);font-weight:600}
+footer{font-size:13px;color:var(--soft)}
+@media(max-width:900px){.grid,.three{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 76px}.row .bar{grid-column:1/-1;grid-row:2}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .5s ease}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap hrow">
+  <div class="brand">Store Pulse <small>a weekly check-up for small online stores</small></div>
+  <div class="hrow" style="gap:10px">
+    <label class="btn" for="file">Upload orders CSV</label>
+    <input id="file" type="file" accept=".csv,text/csv" hidden>
+    <button class="btn ghost" id="sample" type="button">Use sample store</button>
+  </div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <p class="note" id="source">Showing sample data from a made-up stationery store.</p>
+  <h1 id="headline">Loading…</h1>
+  <p class="sub" id="period"></p>
+  <p class="err" id="error" hidden></p>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Revenue by week</h2>
+      <div class="fig" id="chartbox"><svg id="chart" role="img" aria-label="Weekly revenue chart"></svg></div>
+    </section>
+    <section class="panel">
+      <h2>Vitals, last 30 days</h2>
+      <div class="vitals" id="vitals"></div>
+    </section>
+  </div>
+
+  <div class="three">
+    <section class="panel"><h2>Best sellers</h2><div id="best"></div></section>
+    <section class="panel attn"><h2>Cooling off</h2><div id="cool"></div></section>
+    <section class="panel"><h2>What to do this week</h2><ol class="ins" id="ins"></ol></section>
+  </div>
+
+  <div class="drop" id="drop">
+    <b>Use your own store.</b> In Shopify admin, go to Orders → Export → Plain CSV file, then drop the file here or use Upload.
+    <div class="note">Your file is read in this browser only. Nothing is uploaded or saved anywhere.</div>
+  </div>
+</div></main>
+<footer class="band"><div class="wrap">Store Pulse is an independent side project and is not affiliated with Shopify. It reads the standard orders export (columns like Name, Created at, Total, Email, Lineitem name, Lineitem quantity, Lineitem price).</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => '$' + Math.round(n).toLocaleString('en-US');
+const pct = n => (n * 100).toFixed(1).replace(/\.0$/, '') + '%';
+const DAY = 864e5;
+
+function parseCSV(text) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  const head = (rows.shift() || []).map(h => h.replace(/^﻿/, '').trim());
+  return rows.filter(r => r.some(x => x !== '')).map(r => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ''])));
+}
+function toDate(s) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+const num = s => parseFloat(String(s || '').replace(/[^0-9.\-]/g, '')) || 0;
+
+function buildOrders(rows) {
+  const need = ['Name', 'Created at', 'Lineitem name', 'Lineitem quantity', 'Lineitem price'];
+  const missing = need.filter(k => !(k in (rows[0] || {})));
+  if (missing.length) throw new Error('This file is missing: ' + missing.join(', ') + '. Export orders as a plain CSV from Shopify.');
+  const orders = new Map();
+  for (const r of rows) {
+    let o = orders.get(r['Name']);
+    if (!o) { o = { id: r['Name'], date: null, total: 0, email: '', status: '', items: [] }; orders.set(r['Name'], o); }
+    if (!o.date) o.date = toDate(r['Created at']);
+    if (!o.total && r['Total']) o.total = num(r['Total']);
+    if (!o.email && r['Email']) o.email = r['Email'].toLowerCase().trim();
+    if (!o.status && r['Financial Status']) o.status = r['Financial Status'].toLowerCase();
+    if (r['Lineitem name']) o.items.push({ name: r['Lineitem name'].split(' - ')[0].trim(), qty: num(r['Lineitem quantity']), price: num(r['Lineitem price']) });
+  }
+  const list = [...orders.values()].filter(o => o.date && !/refunded|voided/.test(o.status));
+  for (const o of list) if (!o.total) o.total = o.items.reduce((s, i) => s + i.qty * i.price, 0);
+  if (!list.length) throw new Error('No usable orders found in this file.');
+  return list.sort((a, b) => a.date - b.date);
+}
+
+function analyze(orders) {
+  const end = new Date(Math.max(...orders.map(o => +o.date)));
+  const start = new Date(Math.min(...orders.map(o => +o.date)));
+  const inRange = (o, from, to) => o.date > from && o.date <= to;
+  const d30 = new Date(+end - 30 * DAY), d60 = new Date(+end - 60 * DAY);
+  const cur = orders.filter(o => inRange(o, d30, end)), prev = orders.filter(o => inRange(o, d60, d30));
+  const sum = a => a.reduce((s, o) => s + o.total, 0);
+  const vit = (a) => { const rev = sum(a), n = a.length; return { rev, n, aov: n ? rev / n : 0 }; };
+  const c = vit(cur), p = vit(prev);
+  const byCust = new Map(); for (const o of orders) if (o.email) byCust.set(o.email, (byCust.get(o.email) || 0) + 1);
+  const custs = byCust.size, repeat = [...byCust.values()].filter(v => v > 1).length;
+  // weekly revenue (Mon-start weeks)
+  const wk = new Map();
+  for (const o of orders) { const d = new Date(o.date); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const k = +d; wk.set(k, (wk.get(k) || 0) + o.total); }
+  const weeks = [...wk.entries()].sort((a, b) => a[0] - b[0]).map(([k, v]) => ({ d: new Date(k), v }));
+  // products
+  const prod = new Map();
+  const add = (o, key) => { for (const i of o.items) { const x = prod.get(i.name) || { name: i.name, rev: 0, units: 0, cur: 0, prev: 0 }; if (key === 'all') { x.rev += i.qty * i.price; x.units += i.qty; } else x[key] += i.qty; prod.set(i.name, x); } };
+  orders.forEach(o => add(o, 'all')); cur.forEach(o => add(o, 'cur')); prev.forEach(o => add(o, 'prev'));
+  const products = [...prod.values()].sort((a, b) => b.rev - a.rev);
+  const totalRev = products.reduce((s, x) => s + x.rev, 0);
+  const cooling = products.filter(x => x.prev >= 5).map(x => ({ ...x, ch: (x.cur - x.prev) / x.prev })).filter(x => x.ch <= -0.2).sort((a, b) => a.ch - b.ch);
+  const rising = products.filter(x => x.prev >= 5).map(x => ({ ...x, ch: (x.cur - x.prev) / x.prev })).filter(x => x.ch >= 0.2).sort((a, b) => b.ch - a.ch);
+  const dow = Array(7).fill(0); for (const o of cur) dow[o.date.getDay()] += o.total;
+  return { start, end, c, p, custs, repeat, weeks, products, totalRev, cooling, rising, dow };
+}
+
+function change(a, b) { if (!b) return ''; const ch = (a - b) / b; const cls = ch >= 0 ? 'up' : 'down'; return `<em class="${cls}">${ch >= 0 ? '▲' : '▼'} ${pct(Math.abs(ch))} vs prior 30 days</em>`; }
+
+function render(A) {
+  const top3 = A.products.slice(0, 3).reduce((s, x) => s + x.rev, 0) / (A.totalRev || 1);
+  const ch = A.p.rev ? (A.c.rev - A.p.rev) / A.p.rev : 0;
+  $('headline').textContent = A.p.rev
+    ? `Revenue is ${ch >= 0 ? 'up' : 'down'} ${pct(Math.abs(ch))} over the last 30 days` + (A.cooling.length ? `, and ${A.cooling.length} product${A.cooling.length > 1 ? 's are' : ' is'} cooling off` : '')
+    : `${money(A.c.rev)} in revenue over the last 30 days`;
+  const fmt = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  $('period').textContent = `${fmt(A.start)} to ${fmt(A.end)} · ${A.products.length} products · ${A.custs.toLocaleString()} customers`;
+  $('vitals').innerHTML = [
+    ['Revenue', money(A.c.rev), change(A.c.rev, A.p.rev)],
+    ['Orders', A.c.n.toLocaleString(), change(A.c.n, A.p.n)],
+    ['Average order', money(A.c.aov), change(A.c.aov, A.p.aov)],
+    ['Repeat customers', A.custs ? pct(A.repeat / A.custs) : 'n/a', `<em>${A.repeat.toLocaleString()} of ${A.custs.toLocaleString()} ordered twice or more</em>`]
+  ].map(([l, v, c]) => `<div class="v"><span>${l}</span><b>${v}</b>${c}</div>`).join('');
+  const max = Math.max(...A.products.slice(0, 6).map(x => x.rev), 1);
+  $('best').innerHTML = A.products.slice(0, 6).map(x => `<div class="row"><span class="nm" title="${esc(x.name)}">${esc(x.name)}</span><span class="bar"><i style="width:${(x.rev / max * 100).toFixed(1)}%"></i></span><span class="num">${money(x.rev)}</span></div>`).join('') +
+    `<p class="note">Top 3 products bring in ${pct(top3)} of all revenue.</p>`;
+  $('cool').innerHTML = A.cooling.length
+    ? A.cooling.slice(0, 5).map(x => `<div class="row"><span class="nm" title="${esc(x.name)}">${esc(x.name)}</span><span class="bar"><i style="width:${Math.min(100, Math.abs(x.ch) * 100).toFixed(0)}%"></i></span><span class="num">${pct(x.ch)}</span></div>`).join('') + `<p class="note" style="color:inherit">Units sold, last 30 days vs the 30 before.</p>`
+    : `<p>Nothing is slipping. No product with steady sales dropped 20% or more in the last 30 days.</p>`;
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const best = A.dow.indexOf(Math.max(...A.dow)), worst = A.dow.indexOf(Math.min(...A.dow));
+  const ins = [];
+  if (A.cooling[0]) ins.push(`Check <b>${esc(A.cooling[0].name)}</b>: units fell ${pct(Math.abs(A.cooling[0].ch))}. Look at stock, price and whether its listing or photos changed.`);
+  if (A.rising[0]) ins.push(`Lean into <b>${esc(A.rising[0].name)}</b>, up ${pct(A.rising[0].ch)}. Feature it on your homepage or in your next email.`);
+  if (A.custs) ins.push(A.repeat / A.custs < 0.25 ? `Only ${pct(A.repeat / A.custs)} of customers come back. Try a thank-you email with a small discount on a second order.` : `${pct(A.repeat / A.custs)} of customers come back, which is healthy. Keep them close with a short monthly email.`);
+  ins.push(`${days[best]} is your strongest day and ${days[worst]} your quietest. Schedule promotions and posts for ${days[best]}.`);
+  if (top3 > 0.5) ins.push(`Your top 3 products make ${pct(top3)} of revenue. If one runs out, sales take a big hit, so keep them well stocked.`);
+  $('ins').innerHTML = ins.slice(0, 4).map(x => `<li>${x}</li>`).join('');
+  drawChart = () => chart(A.weeks);
+  drawChart();
+}
+
+let drawChart = () => {};
+function chart(weeks) {
+  const s = $('chart'), W = s.clientWidth, H = s.clientHeight; if (!W || !H) return;
+  const pad = { l: W < 520 ? 8 : 52, r: 8, t: 12, b: 26 };
+  const max = Math.max(...weeks.map(w => w.v), 1), n = weeks.length;
+  const bw = (W - pad.l - pad.r) / n, y = v => pad.t + (H - pad.t - pad.b) * (1 - v / max);
+  const last4 = weeks.slice(-4).reduce((a, w) => a + w.v, 0) / Math.min(4, n);
+  let g = '';
+  if (W >= 520) for (const t of [0.5, 1]) g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(max * t)}" y2="${y(max * t)}" stroke="currentColor" stroke-opacity=".15"/><text x="${pad.l - 6}" y="${y(max * t) + 4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${money(max * t)}</text>`;
+  weeks.forEach((w, i) => {
+    const x = pad.l + i * bw + bw * 0.15, h = H - pad.b - y(w.v);
+    g += `<rect x="${x}" y="${y(w.v)}" width="${Math.max(1, bw * 0.7)}" height="${Math.max(0, h)}" fill="${i >= n - 4 ? 'var(--em)' : 'color-mix(in srgb, var(--em) 35%, transparent)'}"><title>${w.d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}: ${money(w.v)}</title></rect>`;
+  });
+  const step = Math.ceil(n / (W < 520 ? 3 : 6));
+  weeks.forEach((w, i) => { if (i % step === 0) g += `<text x="${pad.l + i * bw + bw / 2}" y="${H - 6}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".6">${w.d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</text>`; });
+  g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(last4)}" y2="${y(last4)}" stroke="var(--ink)" stroke-dasharray="4 4"/><text x="${W - pad.r}" y="${y(last4) - 6}" text-anchor="end" font-size="12" font-weight="600" fill="currentColor">Last 4 weeks avg ${money(last4)}</text>`;
+  s.innerHTML = g;
+}
+const ro = new ResizeObserver(() => drawChart()); ro.observe($('chartbox'));
+
+// Sample store: deterministic fake data in the Shopify export format
+function sampleCSV() {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const P = [['Linen Notebook A5', 18, 1, 0], ['Brass Pen', 32, .7, 0], ['Weekly Planner 2027', 24, .9, .9], ['Washi Tape Set', 9, 1.2, 0], ['Sticker Pack', 6, 1.1, -.6],
+    ['Desk Calendar', 16, .6, .5], ['Fountain Ink - Teal', 14, .4, 0], ['Leather Pen Case', 28, .35, -.5], ['Greeting Card Bundle', 12, .8, 0], ['Gift Wrap Roll', 8, .5, .7]];
+  const end = new Date(2026, 10, 30), days = 180, out = [['Name', 'Email', 'Financial Status', 'Created at', 'Total', 'Lineitem quantity', 'Lineitem name', 'Lineitem price']];
+  const emails = Array.from({ length: 520 }, (_, i) => `customer${i}@example.com`); let id = 1001;
+  for (let d = days; d >= 0; d--) {
+    const date = new Date(+end - d * DAY), t = 1 - d / days, wkend = [0, 6].includes(date.getDay()) ? 1.25 : 1;
+    const nOrd = Math.round((3 + 4 * t) * wkend * (0.6 + rnd() * 0.8));
+    for (let k = 0; k < nOrd; k++) {
+      const items = []; const ni = 1 + (rnd() < .35) + (rnd() < .12);
+      for (let j = 0; j < ni; j++) {
+        const w = P.map(p => Math.max(.05, p[2] * (1 + p[3] * (t > .66 ? (t - .66) * 3 : 0))));
+        let r = rnd() * w.reduce((a, b) => a + b), pi = 0; while ((r -= w[pi]) > 0) pi++;
+        items.push([1 + (rnd() < .2), P[pi][0], P[pi][1]]);
+      }
+      const total = items.reduce((s, i) => s + i[0] * i[2], 0) + 5;
+      const ds = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} 1${Math.floor(rnd() * 9)}:00:00 -0500`;
+      const em = emails[Math.floor(Math.pow(rnd(), 1.6) * emails.length)];
+      items.forEach((it, j) => out.push([`#${id}`, j ? '' : em, j ? '' : 'paid', ds, j ? '' : total.toFixed(2), it[0], it[1], it[2].toFixed(2)]));
+      id++;
+    }
+  }
+  return out.map(r => r.map(x => /[",\n]/.test(String(x)) ? `"${String(x).replace(/"/g, '""')}"` : x).join(',')).join('\n');
+}
+
+function load(text, label) {
+  try {
+    const A = analyze(buildOrders(parseCSV(text)));
+    $('error').hidden = true; $('source').textContent = label; render(A);
+  } catch (e) { $('error').textContent = e.message; $('error').hidden = false; }
+}
+function readFile(f) { if (!f) return; const r = new FileReader(); r.onload = () => load(r.result, `Showing your file: ${f.name}`); r.readAsText(f); }
+$('file').addEventListener('change', e => readFile(e.target.files[0]));
+$('sample').addEventListener('click', () => load(sampleCSV(), 'Showing sample data from a made-up stationery store.'));
+const dz = $('drop');
+['dragenter', 'dragover'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); dz.classList.add('on'); }));
+['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); dz.classList.remove('on'); }));
+document.addEventListener('drop', e => readFile(e.dataTransfer.files[0]));
+load(sampleCSV(), 'Showing sample data from a made-up stationery store.');
+}
+</script>
+</body>
+</html>
